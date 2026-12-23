@@ -61,13 +61,24 @@
       <div class="card" style="display:flex; flex-direction:column; gap:0.6rem;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 class="chart-title">Gmail Receipts &amp; Google Calendar</h3>
-          <span class="badge ok">1-Click OAuth</span>
+          {% if google_apps_enabled %}
+            <span class="badge ok">1-Click OAuth</span>
+          {% else %}
+            <span class="badge">Use .ICS / CSV</span>
+          {% endif %}
         </div>
-        <p class="chart-sub" style="margin:0;">Auto-parses Swiggy, Zomato, Uber, Amazon &amp; invoice emails + syncs live Google Calendar meetings.</p>
-        <div style="margin-top:auto; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-          <a href="{% url 'connectors:google_apps_connect' %}" class="btn primary">Connect Google Apps</a>
-          {% if not google_configured %}<span style="font-size:0.73rem; color:var(--warn);">Set Google OAuth in .env</span>{% endif %}
-        </div>
+        {% if google_apps_enabled %}
+          <p class="chart-sub" style="margin:0;">Auto-parses Swiggy, Zomato, Uber, Amazon &amp; invoice emails + syncs live Google Calendar meetings.</p>
+          <div style="margin-top:auto; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <a href="{% url 'connectors:google_apps_connect' %}" class="btn primary">Connect Google Apps</a>
+            {% if not google_configured %}<span style="font-size:0.73rem; color:var(--warn);">Set Google OAuth in .env</span>{% endif %}
+          </div>
+        {% else %}
+          <p class="chart-sub" style="margin:0;">Direct Gmail/Calendar OAuth is hidden until Google verification completes so users never see an unverified-app warning. Import <code>.ics</code> calendars &amp; bank CSVs below safely with zero warnings.</p>
+          <div style="margin-top:auto;">
+            <span class="badge warn" style="font-size:0.69rem;">Google Verification Pending</span>
+          </div>
+        {% endif %}
       </div>
 
       <div class="card" style="display:flex; flex-direction:column; gap:0.6rem;">

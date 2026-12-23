@@ -31,6 +31,12 @@ SPOTIFY_SCOPES = "user-read-recently-played"
 
 @login_required
 def google_apps_connect(request: HttpRequest) -> HttpResponse:
+    if not getattr(settings, "DIGITWIN_GOOGLE_APPS_ENABLED", False):
+        messages.info(
+            request,
+            "Direct Gmail/Calendar OAuth is paused pending Google verification. Use .ICS Calendar & Bank CSV imports for warning-free sync!",
+        )
+        return redirect("dashboard:sources")
     if not (settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET):
         messages.error(request, "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env first.")
         return redirect("dashboard:sources")

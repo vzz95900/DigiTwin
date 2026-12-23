@@ -147,6 +147,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # DigiTwin application settings
 DIGITWIN_VERSION = "1.1.0"
 DIGITWIN_DEMO_ENABLED = os.getenv("DIGITWIN_DEMO_ENABLED", "true").lower() == "true"
+# Keep restricted Google scopes (Gmail/Calendar OAuth) off until Google verification completes
+DIGITWIN_GOOGLE_APPS_ENABLED = os.getenv("DIGITWIN_GOOGLE_APPS_ENABLED", "false").lower() == "true"
 DIGITWIN_ENCRYPTION_KEY = os.getenv("DIGITWIN_ENCRYPTION_KEY", "")
 DIGITWIN_LLM_PROVIDER = os.getenv("DIGITWIN_LLM_PROVIDER", "none")
 DIGITWIN_REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")

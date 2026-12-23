@@ -428,6 +428,7 @@ def sources_view(request: HttpRequest) -> HttpResponse:
         "sources": sources,
         "recent_runs": get_recent_runs(owner),
         "google_configured": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET),
+        "google_apps_enabled": getattr(settings, "DIGITWIN_GOOGLE_APPS_ENABLED", False),
         "spotify_configured": bool(getattr(settings, "SPOTIFY_CLIENT_ID", "") and getattr(settings, "SPOTIFY_CLIENT_SECRET", "")),
     }
     return render(request, "dashboard/sources.html", context)
