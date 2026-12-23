@@ -11,11 +11,16 @@ class DataSource(TimeStampedUUIDModel):
 
     class ConnectorType(models.TextChoices):
         BANK_CSV = "bank_csv", "Bank CSV Export"
+        GMAIL_RECEIPTS = "gmail_receipts", "Gmail Receipts"
         SLEEP_TRACKER = "sleep_tracker", "Sleep Tracker"
         GITHUB = "github", "GitHub"
+        WAKATIME = "wakatime", "WakaTime"
         CALENDAR = "calendar", "Calendar (Google / ICS)"
+        GOOGLE_CALENDAR = "google_calendar", "Google Calendar (Live)"
         SPOTIFY = "spotify", "Spotify"
         BROWSER_HISTORY = "browser_history", "Browser History"
+        YOUTUBE_HISTORY = "youtube_history", "YouTube History"
+        GOOGLE_MAPS = "google_maps", "Google Maps Timeline"
         WEBHOOK = "webhook", "Custom Webhook"
 
     class AuthMode(models.TextChoices):

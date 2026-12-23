@@ -20,7 +20,10 @@ from apps.automations.engine import evaluate_rule
 from apps.automations.models import AutomationRule, RuleExecutionLog
 from apps.connectors.adapters.bank_csv import BankCSVConnector
 from apps.connectors.adapters.base import NormalizedEvent
+from apps.connectors.adapters.browser_history import BrowserHistoryConnector
 from apps.connectors.adapters.ics_calendar import ICSCalendarConnector
+from apps.connectors.adapters.maps_timeline import GoogleMapsTimelineConnector
+from apps.connectors.adapters.youtube_history import YouTubeHistoryConnector
 from apps.connectors.models import DataSource
 from apps.connectors.services import ingest_normalized_events, sync_live_source
 from apps.insights.engine import build_correlation_heatmap_json, compute_insights
@@ -267,6 +270,82 @@ def sources_view(request: HttpRequest) -> HttpResponse:
             )
             return redirect("dashboard:sources")
 
+        if action == "connect_wakatime":
+            api_key = (request.POST.get("wakatime_api_key") or "").strip()
+            if not api_key:
+                messages.error(request, "WakaTime API key is required.")
+                return redirect("dashboard:sources")
+            source, _ = DataSource.objects.get_or_create(
+                owner=owner,
+                name="WakaTime (Live)",
+                defaults={"connector_type": DataSource.ConnectorType.WAKATIME, "auth_mode": DataSource.AuthMode.API_KEY},
+            )
+            cfg = source.get_config()
+            cfg["api_key"] = api_key
+            source.auth_mode = DataSource.AuthMode.API_KEY
+            source.set_config(cfg)
+            source.save()
+            try:
+                run = sync_live_source(source)
+                messages.success(request, f"WakaTime synced: +{run.created_count} day(s) added, {run.skipped_count} skipped.")
+            except Exception as exc:
+                messages.warning(request, f"WakaTime key saved, sync failed: {exc}")
+            return redirect("dashboard:sources")
+
+        if action == "import_browser_history":
+            upload = request.FILES.get("history_file")
+            if not upload:
+                messages.error(request, "Please select a Chrome/Edge History JSON or SQLite file.")
+                return redirect("dashboard:sources")
+            source, _ = DataSource.objects.get_or_create(
+                owner=owner,
+                name="Browser History",
+                defaults={"connector_type": DataSource.ConnectorType.BROWSER_HISTORY, "auth_mode": DataSource.AuthMode.NONE},
+            )
+            try:
+                events, errors = BrowserHistoryConnector(source).parse(upload.read())
+                run = ingest_normalized_events(source, events, errors)
+                messages.success(request, f"Browser history imported: +{run.created_count} visit(s), {run.skipped_count} skipped.")
+            except Exception as exc:
+                messages.error(request, f"Could not parse browser history file: {exc}")
+            return redirect("dashboard:sources")
+
+        if action == "import_maps":
+            upload = request.FILES.get("maps_file")
+            if not upload:
+                messages.error(request, "Please select a Google Maps Timeline JSON file.")
+                return redirect("dashboard:sources")
+            source, _ = DataSource.objects.get_or_create(
+                owner=owner,
+                name="Google Maps Timeline",
+                defaults={"connector_type": DataSource.ConnectorType.GOOGLE_MAPS, "auth_mode": DataSource.AuthMode.NONE},
+            )
+            try:
+                events, errors = GoogleMapsTimelineConnector(source).parse(upload.read().decode("utf-8-sig"))
+                run = ingest_normalized_events(source, events, errors)
+                messages.success(request, f"Google Maps imported: +{run.created_count} place(s)/trip(s), {run.skipped_count} skipped.")
+            except Exception as exc:
+                messages.error(request, f"Could not parse Maps Timeline JSON: {exc}")
+            return redirect("dashboard:sources")
+
+        if action == "import_youtube":
+            upload = request.FILES.get("youtube_file")
+            if not upload:
+                messages.error(request, "Please select a YouTube watch-history.json file.")
+                return redirect("dashboard:sources")
+            source, _ = DataSource.objects.get_or_create(
+                owner=owner,
+                name="YouTube History",
+                defaults={"connector_type": DataSource.ConnectorType.YOUTUBE_HISTORY, "auth_mode": DataSource.AuthMode.NONE},
+            )
+            try:
+                events, errors = YouTubeHistoryConnector(source).parse(upload.read().decode("utf-8-sig"))
+                run = ingest_normalized_events(source, events, errors)
+                messages.success(request, f"YouTube history imported: +{run.created_count} video(s), {run.skipped_count} skipped.")
+            except Exception as exc:
+                messages.error(request, f"Could not parse YouTube JSON: {exc}")
+            return redirect("dashboard:sources")
+
         if action == "sync_source":
             source_id = request.POST.get("source_id")
             source = get_object_or_404(DataSource, id=source_id, owner=owner)
@@ -338,6 +417,8 @@ def sources_view(request: HttpRequest) -> HttpResponse:
         src.can_live_sync = bool(
             (src.connector_type == DataSource.ConnectorType.GITHUB and cfg.get("username"))
             or (src.connector_type == DataSource.ConnectorType.CALENDAR and cfg.get("ics_url"))
+            or (src.connector_type in {DataSource.ConnectorType.GOOGLE_CALENDAR, DataSource.ConnectorType.GMAIL_RECEIPTS, DataSource.ConnectorType.SPOTIFY} and (cfg.get("refresh_token") or cfg.get("access_token")))
+            or (src.connector_type == DataSource.ConnectorType.WAKATIME and cfg.get("api_key"))
         )
         src.webhook_path = f"/api/v1/ingest/webhook/{src.id}/" if src.connector_type == DataSource.ConnectorType.WEBHOOK else ""
 
@@ -346,6 +427,8 @@ def sources_view(request: HttpRequest) -> HttpResponse:
         "owner": owner,
         "sources": sources,
         "recent_runs": get_recent_runs(owner),
+        "google_configured": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET),
+        "spotify_configured": bool(getattr(settings, "SPOTIFY_CLIENT_ID", "") and getattr(settings, "SPOTIFY_CLIENT_SECRET", "")),
     }
     return render(request, "dashboard/sources.html", context)
 

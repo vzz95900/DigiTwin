@@ -51,6 +51,8 @@ class LifeEvent(TimeStampedUUIDModel):
         MEETING = "meeting", "Calendar Meeting"
         TRACK_PLAYED = "track_played", "Music Track Played"
         PAGE_VISIT = "page_visit", "Browser Visit"
+        PLACE_VISIT = "place_visit", "Location / Place Visit"
+        CODING = "coding", "Coding Activity"
         NOTE = "note", "Personal Note"
 
     owner = models.ForeignKey(

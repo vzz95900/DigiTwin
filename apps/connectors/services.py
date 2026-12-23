@@ -160,16 +160,29 @@ def ingest_normalized_events(
 
 
 def sync_live_source(source: DataSource) -> IngestionRun:
-    """Poll a live remote DataSource (GitHub or ICS URL) and ingest idempotently."""
+    """Poll any live remote DataSource and ingest idempotently."""
     from .adapters.github import GitHubConnector
+    from .adapters.gmail_receipts import GmailReceiptsConnector
+    from .adapters.google_calendar import GoogleCalendarConnector
     from .adapters.ics_calendar import ICSCalendarConnector
+    from .adapters.spotify import SpotifyConnector
+    from .adapters.wakatime import WakaTimeConnector
 
-    if source.connector_type == DataSource.ConnectorType.GITHUB:
+    ct = source.connector_type
+    if ct == DataSource.ConnectorType.GITHUB:
         events, errors = GitHubConnector(source).sync_live()
-    elif source.connector_type == DataSource.ConnectorType.CALENDAR:
+    elif ct == DataSource.ConnectorType.CALENDAR:
         events, errors = ICSCalendarConnector(source).sync_live()
+    elif ct == DataSource.ConnectorType.GOOGLE_CALENDAR:
+        events, errors = GoogleCalendarConnector(source).sync_live()
+    elif ct == DataSource.ConnectorType.GMAIL_RECEIPTS:
+        events, errors = GmailReceiptsConnector(source).sync_live()
+    elif ct == DataSource.ConnectorType.SPOTIFY:
+        events, errors = SpotifyConnector(source).sync_live()
+    elif ct == DataSource.ConnectorType.WAKATIME:
+        events, errors = WakaTimeConnector(source).sync_live()
     else:
-        raise ValueError(f"Live sync is not supported for connector type '{source.connector_type}'.")
+        raise ValueError(f"Live sync is not supported for connector type '{ct}'.")
 
     return ingest_normalized_events(source, events, errors)
 

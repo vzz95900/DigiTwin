@@ -42,15 +42,23 @@ def sync_all_active_sources_task() -> int:
         connector_type__in=[
             DataSource.ConnectorType.GITHUB,
             DataSource.ConnectorType.CALENDAR,
+            DataSource.ConnectorType.GOOGLE_CALENDAR,
+            DataSource.ConnectorType.GMAIL_RECEIPTS,
+            DataSource.ConnectorType.SPOTIFY,
+            DataSource.ConnectorType.WAKATIME,
         ],
     )
     queued = 0
     for src in pollable:
         cfg = src.get_config()
-        if src.connector_type == DataSource.ConnectorType.GITHUB and cfg.get("username"):
-            sync_data_source_task.delay(str(src.id))
-            queued += 1
-        elif src.connector_type == DataSource.ConnectorType.CALENDAR and cfg.get("ics_url"):
+        ct = src.connector_type
+        ready = (
+            (ct == DataSource.ConnectorType.GITHUB and cfg.get("username"))
+            or (ct == DataSource.ConnectorType.CALENDAR and cfg.get("ics_url"))
+            or (ct in {DataSource.ConnectorType.GOOGLE_CALENDAR, DataSource.ConnectorType.GMAIL_RECEIPTS, DataSource.ConnectorType.SPOTIFY} and (cfg.get("refresh_token") or cfg.get("access_token")))
+            or (ct == DataSource.ConnectorType.WAKATIME and cfg.get("api_key"))
+        )
+        if ready:
             sync_data_source_task.delay(str(src.id))
             queued += 1
     return queued

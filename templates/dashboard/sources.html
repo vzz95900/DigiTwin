@@ -4,7 +4,7 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Apps &amp; Data Sources</h1>
-      <p class="page-sub">Connect your everyday apps to automatically build your searchable timeline and insights.</p>
+      <p class="page-sub">Connect your everyday apps to automatically pull spending, schedule, coding, music, travel &amp; browsing history.</p>
     </div>
     <span class="badge ok">{{ sources|length }} connected</span>
   </div>
@@ -17,19 +17,23 @@
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
               <div>
-                <div style="font-weight:600; font-size:0.95rem;">{{ src.name }}</div>
-                <div style="font-size:0.76rem; color:var(--muted);">{{ src.get_connector_type_display }}</div>
+                <div style="font-weight:600; font-size:0.94rem;">{{ src.name }}</div>
+                <div style="font-size:0.75rem; color:var(--muted);">{{ src.get_connector_type_display }}</div>
               </div>
-              <span class="badge ok" style="font-size:0.66rem;">Active</span>
+              {% if src.key_mismatch %}
+                <span class="badge warn" style="font-size:0.64rem;">Re-auth</span>
+              {% else %}
+                <span class="badge ok" style="font-size:0.64rem;">Active</span>
+              {% endif %}
             </div>
 
             {% if src.webhook_path %}
-              <div style="margin-top:0.6rem; font-size:0.72rem; color:var(--muted); word-break:break-all;">
+              <div style="margin-top:0.58rem; font-size:0.72rem; color:var(--muted); word-break:break-all;">
                 POST <code>{{ src.webhook_path }}</code>
               </div>
             {% endif %}
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.9rem; padding-top:0.7rem; border-top:1px solid var(--border); font-size:0.79rem; gap:0.5rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.9rem; padding-top:0.68rem; border-top:1px solid var(--border); font-size:0.79rem; gap:0.5rem;">
               <span><strong>{{ src.event_count }}</strong> events</span>
               <div style="display:flex; align-items:center; gap:0.45rem;">
                 <span style="color:var(--muted);">
@@ -52,18 +56,42 @@
   {% endif %}
 
   <section style="margin-bottom:1.5rem;">
-    <div class="kpi-label" style="margin-bottom:0.65rem;">Connect Now</div>
+    <div class="kpi-label" style="margin-bottom:0.65rem;">Live App Connections (OAuth &amp; API)</div>
     <div class="chart-grid">
+      <div class="card" style="display:flex; flex-direction:column; gap:0.6rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 class="chart-title">Gmail Receipts &amp; Google Calendar</h3>
+          <span class="badge ok">1-Click OAuth</span>
+        </div>
+        <p class="chart-sub" style="margin:0;">Auto-parses Swiggy, Zomato, Uber, Amazon &amp; invoice emails + syncs live Google Calendar meetings.</p>
+        <div style="margin-top:auto; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <a href="{% url 'connectors:google_apps_connect' %}" class="btn primary">Connect Google Apps</a>
+          {% if not google_configured %}<span style="font-size:0.73rem; color:var(--warn);">Set Google OAuth in .env</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:0.6rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 class="chart-title">Spotify</h3>
+          <span class="badge ok">OAuth 2.0</span>
+        </div>
+        <p class="chart-sub" style="margin:0;">Syncs recently played tracks, artists, duration &amp; late-night listening sessions.</p>
+        <div style="margin-top:auto; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <a href="{% url 'connectors:spotify_connect' %}" class="btn primary">Connect Spotify</a>
+          {% if not spotify_configured %}<span style="font-size:0.73rem; color:var(--muted);">Add SPOTIFY_CLIENT_ID in .env</span>{% endif %}
+        </div>
+      </div>
+
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
           <h3 class="chart-title">GitHub</h3>
           <span class="badge ok">Live Sync</span>
         </div>
-        <p class="chart-sub" style="margin-bottom:0.85rem;">Commits, pull requests &amp; coding streaks. Works with any public username or encrypted PAT.</p>
-        <form method="post" style="display:grid; gap:0.6rem;">
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Commits, pull requests &amp; coding streaks. Works with any public username or encrypted PAT.</p>
+        <form method="post" style="display:grid; gap:0.55rem;">
           {% csrf_token %}
           <input type="hidden" name="action" value="connect_github" />
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.55rem;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
             <input type="text" name="github_username" placeholder="GitHub username" required />
             <input type="password" name="github_token" placeholder="Token (optional)" autocomplete="off" />
           </div>
@@ -73,18 +101,37 @@
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-          <h3 class="chart-title">Bank &amp; Card Statement</h3>
-          <span class="badge tag">CSV Upload</span>
+          <h3 class="chart-title">WakaTime</h3>
+          <span class="badge ok">API Key</span>
         </div>
-        <p class="chart-sub" style="margin-bottom:0.85rem;">Expenses, income &amp; auto-tagged food delivery. Duplicates are skipped automatically.</p>
-        <form method="post" enctype="multipart/form-data" style="display:grid; gap:0.6rem;">
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Exact daily coding hours, top languages &amp; active projects (key encrypted at rest).</p>
+        <form method="post" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="connect_wakatime" />
+          <input type="password" name="wakatime_api_key" placeholder="waka_..." style="flex:1;" required autocomplete="off" />
+          <button type="submit" class="btn primary">Connect WakaTime</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-bottom:1.5rem;">
+    <div class="kpi-label" style="margin-bottom:0.65rem;">File Imports &amp; Webhooks</div>
+    <div class="chart-grid">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">Bank &amp; Card Statement</h3>
+          <span class="badge tag">CSV</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Auto-tags Swiggy, Zomato, Uber, Amazon &amp; skips duplicates via SHA-256.</p>
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:0.55rem;">
           {% csrf_token %}
           <input type="hidden" name="action" value="import_csv" />
-          <div style="display:grid; grid-template-columns: 1.5fr 0.6fr; gap:0.55rem;">
-            <input type="text" name="source_name" value="Primary Bank CSV" placeholder="Account name" required />
-            <input type="text" name="currency" value="INR" maxlength="8" placeholder="INR" />
+          <div style="display:grid; grid-template-columns: 1.5fr 0.6fr; gap:0.5rem;">
+            <input type="text" name="source_name" value="Primary Bank CSV" required />
+            <input type="text" name="currency" value="INR" maxlength="8" />
           </div>
-          <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+          <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
             <input type="file" name="csv_file" accept=".csv,text/csv" style="flex:1;" required />
             <button type="submit" class="btn primary">Import CSV</button>
           </div>
@@ -93,15 +140,15 @@
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-          <h3 class="chart-title">Google / Outlook / Apple Calendar</h3>
-          <span class="badge tag">.ICS Import</span>
+          <h3 class="chart-title">Calendar Export (.ics)</h3>
+          <span class="badge tag">RFC 5545</span>
         </div>
-        <p class="chart-sub" style="margin-bottom:0.85rem;">Meetings, schedules &amp; focus blocks exported from any calendar app.</p>
-        <form method="post" enctype="multipart/form-data" style="display:grid; gap:0.6rem;">
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Works with Google Calendar, Outlook, or Apple Calendar exports.</p>
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:0.55rem;">
           {% csrf_token %}
           <input type="hidden" name="action" value="import_ics" />
-          <input type="text" name="source_name" value="My Calendar" placeholder="Calendar name" required />
-          <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+          <input type="text" name="source_name" value="My Calendar" required />
+          <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
             <input type="file" name="ics_file" accept=".ics,text/calendar" style="flex:1;" required />
             <button type="submit" class="btn primary">Import .ICS</button>
           </div>
@@ -110,29 +157,59 @@
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-          <h3 class="chart-title">Custom Webhook (Shortcuts / Tasker)</h3>
+          <h3 class="chart-title">Chrome / Edge History</h3>
+          <span class="badge tag">JSON / SQLite</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Spots late-night rabbit holes &amp; productive domains from Takeout JSON or SQLite <code>History</code>.</p>
+        <form method="post" enctype="multipart/form-data" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="import_browser_history" />
+          <input type="file" name="history_file" style="flex:1;" required />
+          <button type="submit" class="btn primary">Import History</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">Google Maps Timeline</h3>
+          <span class="badge tag">JSON</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Supports Takeout <code>timelineObjects</code> &amp; on-device <code>semanticSegments</code> JSON.</p>
+        <form method="post" enctype="multipart/form-data" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="import_maps" />
+          <input type="file" name="maps_file" accept=".json,application/json" style="flex:1;" required />
+          <button type="submit" class="btn primary">Import Maps</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">YouTube Watch History</h3>
+          <span class="badge tag">JSON</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Upload Google Takeout <code>watch-history.json</code> to track late-night watching &amp; channels.</p>
+        <form method="post" enctype="multipart/form-data" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="import_youtube" />
+          <input type="file" name="youtube_file" accept=".json,application/json" style="flex:1;" required />
+          <button type="submit" class="btn primary">Import YouTube</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">Custom Webhook</h3>
           <span class="badge ok">HMAC Signed</span>
         </div>
-        <p class="chart-sub" style="margin-bottom:0.85rem;">Send live events from iOS Shortcuts, Android Tasker, Home Assistant, or scripts.</p>
-        <form method="post" style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+        <p class="chart-sub" style="margin-bottom:0.75rem;">Push live events from Apple Shortcuts, Tasker, Home Assistant, or scripts.</p>
+        <form method="post" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
           {% csrf_token %}
           <input type="hidden" name="action" value="create_webhook" />
           <input type="text" name="webhook_name" value="Personal Webhook" style="flex:1;" required />
           <button type="submit" class="btn primary">Create Webhook</button>
         </form>
       </div>
-    </div>
-  </section>
-
-  <section style="margin-bottom:1.5rem;">
-    <div class="kpi-label" style="margin-bottom:0.65rem;">Recommended Apps to Expand Next</div>
-    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); margin-bottom:0;">
-      <div class="card"><strong style="font-size:0.9rem;">Spotify</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Listening mood, top artists &amp; late-night tracks</div><span class="badge" style="margin-top:0.65rem;">OAuth Ready</span></div>
-      <div class="card"><strong style="font-size:0.9rem;">Gmail Receipts</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Auto-parse Swiggy, Zomato, Uber &amp; Amazon invoices</div><span class="badge" style="margin-top:0.65rem;">High Impact</span></div>
-      <div class="card"><strong style="font-size:0.9rem;">Apple Health / Fitbit / Strava</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Sleep stages, steps, heart rate &amp; workouts</div><span class="badge" style="margin-top:0.65rem;">Health Data</span></div>
-      <div class="card"><strong style="font-size:0.9rem;">Chrome / Firefox History</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Late-night rabbit holes &amp; time-sink sites</div><span class="badge" style="margin-top:0.65rem;">Export Upload</span></div>
-      <div class="card"><strong style="font-size:0.9rem;">Notion / Obsidian</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Daily journals, tasks &amp; searchable second brain</div><span class="badge" style="margin-top:0.65rem;">Markdown / API</span></div>
-      <div class="card"><strong style="font-size:0.9rem;">Google Maps Timeline</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Places visited, commute hours &amp; travel logs</div><span class="badge" style="margin-top:0.65rem;">JSON Export</span></div>
     </div>
   </section>
 
