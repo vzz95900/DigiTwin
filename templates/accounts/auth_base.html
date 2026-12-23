@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Sign in — DigiTwin{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --surface: #17171a;
+      --surface-2: #212126;
+      --border: #2e2e35;
+      --border-strong: #43434e;
+      --text: #f0f0f3;
+      --muted: #93939e;
+      --accent: #e6e6eb;
+      --accent-ink: #111114;
+      --ok: #9fd3b0;
+      --bad: #e09a9a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.045), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+    }
+    a { color: var(--text); text-decoration: none; }
+    .auth-shell { width: 100%; max-width: 420px; }
+    .brand { display: flex; align-items: center; justify-content: center; gap: 0.7rem; margin-bottom: 1.6rem; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(145deg, #2f2f36, #18181c);
+      border: 1px solid var(--border-strong);
+      display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; letter-spacing: -0.04em;
+    }
+    .brand-name { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.025em; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    h1 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+    .sub { margin: 0.35rem 0 1.4rem; font-size: 0.87rem; color: var(--muted); }
+    .btn {
+      width: 100%;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+      padding: 0.68rem 1rem; border-radius: 9px; font-size: 0.9rem; font-weight: 600;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+      cursor: pointer; transition: all 0.14s ease; font-family: inherit;
+    }
+    .btn:hover { background: #2a2a31; border-color: #555562; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn.primary:hover { background: #ffffff; border-color: #ffffff; }
+    .divider {
+      display: flex; align-items: center; gap: 0.75rem;
+      margin: 1.2rem 0; color: #71717c; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .field { margin-bottom: 0.9rem; }
+    label { display: block; font-size: 0.8rem; font-weight: 500; color: #c7c7d1; margin-bottom: 0.35rem; }
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 0.62rem 0.78rem; border-radius: 9px; font-size: 0.9rem; font-family: inherit;
+    }
+    input:focus { outline: none; border-color: var(--border-strong); }
+    .error-list {
+      margin: 0.3rem 0 0; padding: 0; list-style: none;
+      font-size: 0.8rem; color: var(--bad);
+    }
+    .alert {
+      padding: 0.7rem 0.9rem; border-radius: 9px; font-size: 0.83rem;
+      background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 1rem;
+    }
+    .alert.error { border-color: rgba(224, 154, 154, 0.4); color: var(--bad); }
+    .alert.success { border-color: rgba(159, 211, 176, 0.4); color: var(--ok); }
+    .alert.info { border-color: var(--border-strong); color: #d4d4db; }
+    .foot { margin-top: 1.25rem; text-align: center; font-size: 0.84rem; color: var(--muted); }
+    .foot a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .hint {
+      margin-top: 1rem; padding: 0.65rem 0.8rem; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border);
+      font-size: 0.77rem; color: var(--muted); text-align: center;
+    }
+    code { color: #d4d4db; }
+  </style>
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="brand">
+      <div class="brand-mark">DT</div>
+      <div class="brand-name">DigiTwin</div>
+    </div>
+    <div class="card">
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="alert {{ msg.tags }}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</body>
+</html>

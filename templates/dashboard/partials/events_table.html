@@ -1,0 +1,76 @@
+<div class="card" style="padding:0; overflow:hidden;">
+  <div style="display:flex; justify-content:space-between; align-items:center; padding:0.9rem 1.1rem; border-bottom:1px solid var(--border); font-size:0.84rem; color:var(--muted);">
+    <span>Showing <strong style="color:var(--text);">{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong> of <strong style="color:var(--text);">{{ total_matching }}</strong> events</span>
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Event</th>
+          <th>Source</th>
+          <th>Tags</th>
+          <th class="num">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in page_obj %}
+          <tr>
+            <td style="white-space:nowrap; color:var(--muted);">{{ ev.local_date|date:"M d, Y" }}</td>
+            <td><span class="badge">{{ ev.get_event_type_display }}</span></td>
+            <td>
+              <a href="{% url 'dashboard:event_detail' ev.id %}" style="font-weight:600; color:#f0f0f3;">{{ ev.title }}</a>
+              {% if ev.summary %}
+                <div style="font-size:0.78rem; color:var(--muted); margin-top:0.12rem;">{{ ev.summary|truncatechars:90 }}</div>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap; color:var(--muted);">{{ ev.source.name }}</td>
+            <td>
+              <div style="display:flex; flex-wrap:wrap; gap:0.25rem;">
+                {% for tag in ev.tags.all %}
+                  <span class="badge tag">{{ tag.slug }}</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="num">
+              {% if ev.numeric_value is not None %}
+                {{ ev.numeric_value }} <span style="color:var(--muted); font-size:0.75rem;">{{ ev.unit }}</span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="text-align:center; padding:2rem; color:var(--muted);">No events match those filters.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div style="display:flex; justify-content:space-between; padding:0.8rem 1.1rem; border-top:1px solid var(--border);">
+      {% if page_obj.has_previous %}
+        <button
+          class="btn"
+          hx-get="{% url 'dashboard:timeline' %}?page={{ page_obj.previous_page_number }}&q={{ filters.q|urlencode }}&type={{ filters.type|urlencode }}&source={{ filters.source|urlencode }}&tag={{ filters.tag|urlencode }}"
+          hx-target="#events-results"
+          hx-swap="innerHTML"
+        >← Previous</button>
+      {% else %}
+        <span></span>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <button
+          class="btn"
+          hx-get="{% url 'dashboard:timeline' %}?page={{ page_obj.next_page_number }}&q={{ filters.q|urlencode }}&type={{ filters.type|urlencode }}&source={{ filters.source|urlencode }}&tag={{ filters.tag|urlencode }}"
+          hx-target="#events-results"
+          hx-swap="innerHTML"
+        >Next →</button>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

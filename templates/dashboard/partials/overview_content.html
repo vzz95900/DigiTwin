@@ -1,0 +1,185 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      {% if request.user.first_name %}Hey, {{ request.user.first_name }}{% else %}Your Activity{% endif %}
+    </h1>
+    <p class="page-sub">
+      {% if kpis.has_data %}{{ kpis.date_range }} · {{ kpis.days_count }} days tracked{% else %}Connect an app below or log your first activity{% endif %}
+      <span class="htmx-indicator" id="overview-loader"> · Updating…</span>
+    </p>
+  </div>
+  <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+    <details style="position:relative;">
+      <summary class="btn primary" style="list-style:none;">+ Log Activity</summary>
+      <form
+        method="post"
+        action="{% url 'dashboard:quick_add_event' %}"
+        class="card"
+        style="position:absolute; right:0; top:44px; z-index:50; width:310px; display:grid; gap:0.55rem; background:#16161b; border-color:var(--border-strong); box-shadow:0 20px 50px rgba(0,0,0,0.65);"
+      >
+        {% csrf_token %}
+        <div class="kpi-label" style="margin-bottom:0.1rem;">Quick Log</div>
+        <select name="event_type" required>
+          {% for val, label in quick_event_types %}
+            <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="title" placeholder="e.g. Swiggy dinner, Morning sleep" required />
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
+          <input type="number" step="0.01" name="numeric_value" placeholder="Amount / hrs" />
+          <input type="date" name="local_date" />
+        </div>
+        <button type="submit" class="btn primary" style="justify-content:center;">Save to Timeline</button>
+      </form>
+    </details>
+
+    {% if kpis.has_data %}
+      <div class="pill-group" role="tablist" aria-label="Time window">
+        {% for key, label in period_choices %}
+          <button
+            type="button"
+            class="pill {% if period_key == key %}active{% endif %}"
+            hx-get="{% url 'dashboard:overview' %}?days={{ key }}"
+            hx-target="#overview-shell"
+            hx-swap="innerHTML"
+            hx-indicator="#overview-loader"
+            hx-push-url="true"
+          >{{ label }}</button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if kpis.has_data %}
+  <section class="kpi-grid">
+    {% for card in kpis.cards %}
+      <div class="card">
+        <div class="kpi-label">{{ card.label }}</div>
+        <div class="kpi-val">{{ card.value }}</div>
+        <div class="kpi-foot">
+          <span>{{ card.sub }}</span>
+          {% if card.delta is not None %}
+            {% if card.good_direction == "up" %}
+              <span class="delta {% if card.delta >= 0 %}good{% else %}bad{% endif %}">
+                {% if card.delta >= 0 %}+{% endif %}{{ card.delta }}%
+              </span>
+            {% else %}
+              <span class="delta {% if card.delta <= 0 %}good{% else %}bad{% endif %}">
+                {% if card.delta >= 0 %}+{% endif %}{{ card.delta }}%
+              </span>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+
+  {% if kpis.signal_callout %}
+    <section class="callout">
+      <div>
+        <div class="callout-tag">Detected Pattern</div>
+        <div class="callout-title">{{ kpis.signal_callout.headline }}</div>
+        <div class="callout-sub">{{ kpis.signal_callout.detail }}</div>
+      </div>
+      <a class="btn" href="{% url 'dashboard:insights' %}">View Insights →</a>
+    </section>
+  {% endif %}
+
+  <!-- Activity Feed + Connected Apps Row -->
+  <section style="display:grid; grid-template-columns: 1.55fr 1fr; gap:0.95rem; margin-bottom:1.1rem;">
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:1rem 1.25rem; border-bottom:1px solid var(--border);">
+        <div>
+          <h3 class="chart-title">Recent Activity</h3>
+          <p class="chart-sub" style="margin:0.12rem 0 0;">Latest events across your connected apps</p>
+        </div>
+        <a href="{% url 'dashboard:timeline' %}" class="btn" style="padding:0.32rem 0.7rem; font-size:0.76rem;">See all →</a>
+      </div>
+      <div style="display:flex; flex-direction:column;">
+        {% for ev in recent_activity %}
+          <a href="{% url 'dashboard:event_detail' ev.id %}" style="display:flex; justify-content:space-between; align-items:center; gap:0.9rem; padding:0.75rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.045);">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:0.86rem; font-weight:500; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ ev.title }}</div>
+              <div style="font-size:0.74rem; color:var(--muted); margin-top:0.12rem;">
+                {{ ev.get_event_type_display }} · {{ ev.source.name }} · {{ ev.local_date|date:"M d" }}
+              </div>
+            </div>
+            {% if ev.numeric_value is not None %}
+              <span class="badge" style="font-variant-numeric:tabular-nums;">{{ ev.numeric_value }} {{ ev.unit }}</span>
+            {% endif %}
+          </a>
+        {% empty %}
+          <div style="padding:1.5rem; color:var(--muted); font-size:0.85rem; text-align:center;">No recent activity yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="display:flex; flex-direction:column; gap:0.75rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 class="chart-title">Connected Apps</h3>
+          <p class="chart-sub" style="margin:0.12rem 0 0;">{{ source_total }} source{{ source_total|pluralize }} active</p>
+        </div>
+        <a href="{% url 'dashboard:sources' %}" class="badge ok" style="font-size:0.68rem;">+ Connect</a>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:0.5rem;">
+        {% for src in connected_sources %}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.58rem 0.72rem; background:var(--surface-2); border:1px solid var(--border); border-radius:9px;">
+            <div style="min-width:0;">
+              <div style="font-size:0.83rem; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ src.name }}</div>
+              <div style="font-size:0.71rem; color:var(--muted);">{{ src.get_connector_type_display }}</div>
+            </div>
+            <span style="font-size:0.74rem; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums;">{{ src.event_count }}</span>
+          </div>
+        {% empty %}
+          <div style="font-size:0.83rem; color:var(--muted);">No apps connected yet.</div>
+        {% endfor %}
+      </div>
+      <a href="{% url 'dashboard:sources' %}" class="btn" style="margin-top:auto; justify-content:center;">Browse All Apps →</a>
+    </div>
+  </section>
+
+  <section class="chart-grid">
+    {% for key, chart in charts.items %}
+      <div class="card">
+        <h3 class="chart-title">{{ chart.title }}</h3>
+        <p class="chart-sub">{{ chart.subtitle }}</p>
+        <div id="{{ chart.id }}" class="chart-box"></div>
+        <script type="application/json" data-twin-chart="{{ chart.id }}">{{ chart.json|safe }}</script>
+      </div>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="card" style="margin-bottom:1rem;">
+    <h2 style="margin:0 0 0.35rem; font-size:1.25rem;">Get started in 3 quick steps</h2>
+    <p style="margin:0 0 1.25rem; color:var(--muted); font-size:0.9rem;">
+      Your private workspace is isolated to <strong>{{ request.user.email|default:request.user.username }}</strong>. Connect your real apps or explore with realistic sample data first.
+    </p>
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom:0;">
+      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:11px; padding:1.1rem; display:flex; flex-direction:column; gap:0.6rem;">
+        <span class="badge tag" style="align-self:flex-start;">Fastest</span>
+        <strong>Load Sample Data</strong>
+        <p style="margin:0; font-size:0.82rem; color:var(--muted);">Loads 120 days of correlated spending, sleep, meetings, commits &amp; insights.</p>
+        <form method="post" action="{% url 'dashboard:load_sample_data' %}" style="margin-top:auto;">
+          {% csrf_token %}
+          <button type="submit" class="btn primary" style="width:100%; justify-content:center;">Load Sample Data</button>
+        </form>
+      </div>
+
+      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:11px; padding:1.1rem; display:flex; flex-direction:column; gap:0.6rem;">
+        <span class="badge" style="align-self:flex-start;">Files</span>
+        <strong>Bank CSV or Calendar (.ics)</strong>
+        <p style="margin:0; font-size:0.82rem; color:var(--muted);">Import spending statements or Google / Outlook / Apple calendar exports.</p>
+        <a href="{% url 'dashboard:sources' %}" class="btn" style="margin-top:auto; justify-content:center;">Open Apps Catalog →</a>
+      </div>
+
+      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:11px; padding:1.1rem; display:flex; flex-direction:column; gap:0.6rem;">
+        <span class="badge" style="align-self:flex-start;">Live API</span>
+        <strong>GitHub or Webhooks</strong>
+        <p style="margin:0; font-size:0.82rem; color:var(--muted);">Pull real commits &amp; PRs or send live events from Apple Shortcuts / scripts.</p>
+        <a href="{% url 'dashboard:sources' %}" class="btn" style="margin-top:auto; justify-content:center;">Connect Apps →</a>
+      </div>
+    </div>
+  </section>
+{% endif %}

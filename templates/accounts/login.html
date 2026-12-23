@@ -1,0 +1,57 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Sign in — DigiTwin{% endblock %}
+{% block content %}
+  <h1>Welcome back</h1>
+  <p class="sub">Sign in to access your private Digital Twin command center.</p>
+
+  <a href="{% url 'accounts:google_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#e6e6eb" d="M21.35 11.1h-9.18v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+    </svg>
+    Continue with Google
+  </a>
+
+  <div class="divider">or continue with email</div>
+
+  {% if form.non_field_errors %}
+    <div class="alert error">
+      {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}" />
+    <div class="field">
+      <label for="id_identifier">Email address or username</label>
+      <input id="id_identifier" type="text" name="identifier" value="{{ form.identifier.value|default:'' }}" placeholder="you@example.com" required autofocus />
+    </div>
+    <div class="field">
+      <label for="id_password">Password</label>
+      <input id="id_password" type="password" name="password" placeholder="••••••••" required />
+    </div>
+    <button type="submit" class="btn primary">Sign in</button>
+  </form>
+
+  {% if show_resend and resend_email %}
+    <form method="post" action="{% url 'accounts:resend_verification' %}" style="margin-top:0.75rem;">
+      {% csrf_token %}
+      <input type="hidden" name="email" value="{{ resend_email }}" />
+      <button type="submit" class="btn">Resend verification email</button>
+    </form>
+  {% endif %}
+
+  <div class="foot">
+    New to DigiTwin? <a href="{% url 'accounts:signup' %}">Create an account</a>
+  </div>
+  {% if demo_enabled %}
+    <div style="margin-top:1rem; padding-top:0.95rem; border-top:1px solid var(--border);">
+      <form method="post" action="{% url 'accounts:demo_login' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn" style="font-size:0.84rem;">
+          Explore Live Demo (120-day sandbox) →
+        </button>
+      </form>
+    </div>
+  {% endif %}
+{% endblock %}

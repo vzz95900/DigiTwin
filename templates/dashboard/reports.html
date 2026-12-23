@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Weekly Reports — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Weekly Reports</h1>
+      <p class="page-sub">Automated digests compiled from real week-over-week deltas, in Briefing or Roast mode.</p>
+    </div>
+    <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
+      <div class="pill-group">
+        <a href="{% url 'dashboard:reports' %}?tone=briefing" class="pill {% if tone == 'briefing' %}active{% endif %}">Briefing</a>
+        <a href="{% url 'dashboard:reports' %}?tone=roast" class="pill {% if tone == 'roast' %}active{% endif %}">Roast Mode</a>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn primary">Generate Latest Week</button>
+      </form>
+    </div>
+  </div>
+
+  <section style="display:grid; gap:1rem;">
+    {% for rep in reports %}
+      <article class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.08rem;">Week of {{ rep.week_start|date:"M d" }} – {{ rep.week_end|date:"M d, Y" }}</h3>
+            <span style="font-size:0.77rem; color:var(--muted);">Generated {{ rep.generated_at|timesince }} ago · {{ rep.provider_used }}</span>
+          </div>
+          <span class="badge {% if tone == 'roast' %}warn{% else %}ok{% endif %}">{{ tone|upper }}</span>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom:1rem;">
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:0.7rem;">
+            <div class="kpi-label">Avg Sleep</div>
+            <div style="font-size:1.15rem; font-weight:600; margin-top:0.2rem;">{{ rep.metrics_payload.current.avg_sleep }} hrs</div>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:0.7rem;">
+            <div class="kpi-label">Total Spend</div>
+            <div style="font-size:1.15rem; font-weight:600; margin-top:0.2rem;">₹{{ rep.metrics_payload.current.total_spend|floatformat:0 }}</div>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:0.7rem;">
+            <div class="kpi-label">Food Delivery</div>
+            <div style="font-size:1.15rem; font-weight:600; margin-top:0.2rem;">₹{{ rep.metrics_payload.current.food_spend|floatformat:0 }}</div>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:0.7rem;">
+            <div class="kpi-label">Commits</div>
+            <div style="font-size:1.15rem; font-weight:600; margin-top:0.2rem;">{{ rep.metrics_payload.current.commits }}</div>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:0.7rem;">
+            <div class="kpi-label">Meetings</div>
+            <div style="font-size:1.15rem; font-weight:600; margin-top:0.2rem;">{{ rep.metrics_payload.current.meeting_hrs }} hrs</div>
+          </div>
+        </div>
+
+        <div class="callout" style="display:block; margin-bottom:0;">
+          <div class="callout-tag">{% if tone == 'roast' %}Weekly Roast{% else %}Coach Briefing{% endif %}</div>
+          <div style="margin-top:0.45rem; white-space:pre-line; line-height:1.65; font-size:0.93rem;">{% if tone == 'roast' %}{{ rep.roast_text }}{% else %}{{ rep.briefing_text }}{% endif %}</div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="card" style="text-align:center; padding:2.2rem; color:var(--muted);">
+        No weekly reports generated yet. Click <strong>Generate Latest Week</strong> above!
+      </div>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Configure Google Sign-In — DigiTwin{% endblock %}
+{% block content %}
+  <h1>Google OAuth Setup</h1>
+  <p class="sub">Add your free Google OAuth 2.0 credentials to <code>.env</code> to enable real "Continue with Google".</p>
+
+  <div class="alert info" style="line-height:1.6;">
+    1. Open <strong>Google Cloud Console → Credentials</strong> and create an <strong>OAuth 2.0 Client ID</strong> (Web application).<br />
+    2. Add this authorized redirect URI:<br />
+    <code style="word-break:break-all; display:block; margin:0.4rem 0;">{{ redirect_uri }}</code>
+    3. Put these lines in <code>D:\Pjts\DigitalTwin\.env</code> and restart the server:
+    <pre style="margin:0.5rem 0 0; font-size:0.75rem; overflow:auto;">GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-client-secret</pre>
+  </div>
+
+  <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" class="btn primary" style="margin-bottom:0.6rem;">Open Google Cloud Console</a>
+  <a href="{% url 'accounts:login' %}" class="btn">Back to sign in</a>
+{% endblock %}

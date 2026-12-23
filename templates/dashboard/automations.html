@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Automations — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Automation Rules</h1>
+      <p class="page-sub">
+        Declarative JSON condition engine (zero <code>eval()</code>) with cooldown protection &amp; dry-run testing.
+        {% if latest_snap %}Latest snapshot: <strong>{{ latest_snap.day|date:"M d, Y" }}</strong>{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <section class="card" style="margin-bottom:1.15rem;">
+    <h3 class="chart-title" style="margin-bottom:0.2rem;">Create Rule</h3>
+    <p class="chart-sub" style="margin-bottom:0.85rem;">
+      Allowed fields: <code>sleep_hours, total_spend, food_delivery_spend, meeting_count, meeting_hours, commit_count, tracks_played, late_night_browse_mins</code>. Comparators: <code>lt, lte, gt, gte, eq, neq</code>.
+    </p>
+    <form method="post" style="display:grid; gap:0.7rem;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create" />
+      <div style="display:grid; grid-template-columns: 1.2fr 1fr 0.7fr 0.5fr; gap:0.6rem;">
+        <input type="text" name="name" placeholder="Rule name" required />
+        <select name="action_type">
+          {% for val, label in action_types %}
+            <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="action_target" placeholder="Webhook URL or email (optional)" />
+        <input type="number" name="cooldown_minutes" value="720" min="0" placeholder="Cooldown (m)" />
+      </div>
+      <textarea
+        name="condition_tree"
+        rows="6"
+        style="width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:0.7rem; font-family:ui-monospace, Consolas, monospace; font-size:0.8rem;"
+        required
+      >{{ default_tree }}</textarea>
+      <div>
+        <button type="submit" class="btn primary">Save Automation Rule</button>
+      </div>
+    </form>
+  </section>
+
+  <section style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:0.9rem; margin-bottom:1.25rem;">
+    {% for r in rules %}
+      <article class="card" style="display:flex; flex-direction:column; gap:0.6rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+          <strong>{{ r.name }}</strong>
+          <span class="badge {% if r.is_active %}ok{% endif %}">{% if r.is_active %}Active{% else %}Paused{% endif %}</span>
+        </div>
+        {% if r.description %}<div style="font-size:0.82rem; color:var(--muted);">{{ r.description }}</div>{% endif %}
+        <pre style="margin:0; padding:0.65rem; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; font-size:0.74rem; color:#c4c4ce; overflow:auto;">{{ r.tree_pretty }}</pre>
+        <div style="font-size:0.76rem; color:var(--muted);">
+          Action: <strong>{{ r.get_action_type_display }}</strong> · Cooldown: {{ r.cooldown_minutes }}m
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:auto;">
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="dry_run" /><input type="hidden" name="rule_id" value="{{ r.id }}" /><button class="btn" style="padding:0.28rem 0.65rem; font-size:0.76rem;">Dry Run</button></form>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="run" /><input type="hidden" name="rule_id" value="{{ r.id }}" /><button class="btn primary" style="padding:0.28rem 0.65rem; font-size:0.76rem;">Evaluate</button></form>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle" /><input type="hidden" name="rule_id" value="{{ r.id }}" /><button class="btn" style="padding:0.28rem 0.65rem; font-size:0.76rem;">{% if r.is_active %}Pause{% else %}Resume{% endif %}</button></form>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete" /><input type="hidden" name="rule_id" value="{{ r.id }}" /><button class="btn" style="padding:0.28rem 0.65rem; font-size:0.76rem; color:var(--bad);">Delete</button></form>
+        </div>
+      </article>
+    {% empty %}
+      <div class="card" style="color:var(--muted);">No rules yet. Create your first declarative rule above!</div>
+    {% endfor %}
+  </section>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:0.9rem 1.2rem; border-bottom:1px solid var(--border);">
+      <h3 class="chart-title">Execution Audit Log</h3>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Snapshot Day</th>
+            <th>Status</th>
+            <th>Message</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in executions %}
+            <tr>
+              <td style="font-weight:500;">{{ log.rule.name }}</td>
+              <td style="color:var(--muted);">{{ log.snapshot_day|date:"M d, Y" }}</td>
+              <td><span class="badge {% if log.status == 'triggered' %}ok{% elif log.status == 'error' %}bad{% elif log.status == 'skipped_cooldown' %}warn{% endif %}">{{ log.status|upper }}</span></td>
+              <td style="color:#c4c4ce; font-size:0.81rem;">{{ log.message|truncatechars:120 }}</td>
+              <td style="color:var(--muted); white-space:nowrap;">{{ log.executed_at|date:"M d, H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--muted);">No rule executions logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Apps &amp; Sources — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Apps &amp; Data Sources</h1>
+      <p class="page-sub">Connect your everyday apps to automatically build your searchable timeline and insights.</p>
+    </div>
+    <span class="badge ok">{{ sources|length }} connected</span>
+  </div>
+
+  {% if sources %}
+    <section style="margin-bottom:1.5rem;">
+      <div class="kpi-label" style="margin-bottom:0.65rem;">Your Connected Apps</div>
+      <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-bottom:0;">
+        {% for src in sources %}
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+              <div>
+                <div style="font-weight:600; font-size:0.95rem;">{{ src.name }}</div>
+                <div style="font-size:0.76rem; color:var(--muted);">{{ src.get_connector_type_display }}</div>
+              </div>
+              <span class="badge ok" style="font-size:0.66rem;">Active</span>
+            </div>
+
+            {% if src.webhook_path %}
+              <div style="margin-top:0.6rem; font-size:0.72rem; color:var(--muted); word-break:break-all;">
+                POST <code>{{ src.webhook_path }}</code>
+              </div>
+            {% endif %}
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.9rem; padding-top:0.7rem; border-top:1px solid var(--border); font-size:0.79rem; gap:0.5rem;">
+              <span><strong>{{ src.event_count }}</strong> events</span>
+              <div style="display:flex; align-items:center; gap:0.45rem;">
+                <span style="color:var(--muted);">
+                  {% if src.last_synced_at %}{{ src.last_synced_at|timesince }} ago{% else %}Never synced{% endif %}
+                </span>
+                {% if src.can_live_sync %}
+                  <form method="post" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="sync_source" />
+                    <input type="hidden" name="source_id" value="{{ src.id }}" />
+                    <button type="submit" class="btn" style="padding:0.24rem 0.6rem; font-size:0.73rem;">Sync</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section style="margin-bottom:1.5rem;">
+    <div class="kpi-label" style="margin-bottom:0.65rem;">Connect Now</div>
+    <div class="chart-grid">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">GitHub</h3>
+          <span class="badge ok">Live Sync</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.85rem;">Commits, pull requests &amp; coding streaks. Works with any public username or encrypted PAT.</p>
+        <form method="post" style="display:grid; gap:0.6rem;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="connect_github" />
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.55rem;">
+            <input type="text" name="github_username" placeholder="GitHub username" required />
+            <input type="password" name="github_token" placeholder="Token (optional)" autocomplete="off" />
+          </div>
+          <div><button type="submit" class="btn primary">Connect GitHub</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">Bank &amp; Card Statement</h3>
+          <span class="badge tag">CSV Upload</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.85rem;">Expenses, income &amp; auto-tagged food delivery. Duplicates are skipped automatically.</p>
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:0.6rem;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="import_csv" />
+          <div style="display:grid; grid-template-columns: 1.5fr 0.6fr; gap:0.55rem;">
+            <input type="text" name="source_name" value="Primary Bank CSV" placeholder="Account name" required />
+            <input type="text" name="currency" value="INR" maxlength="8" placeholder="INR" />
+          </div>
+          <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+            <input type="file" name="csv_file" accept=".csv,text/csv" style="flex:1;" required />
+            <button type="submit" class="btn primary">Import CSV</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">Google / Outlook / Apple Calendar</h3>
+          <span class="badge tag">.ICS Import</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.85rem;">Meetings, schedules &amp; focus blocks exported from any calendar app.</p>
+        <form method="post" enctype="multipart/form-data" style="display:grid; gap:0.6rem;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="import_ics" />
+          <input type="text" name="source_name" value="My Calendar" placeholder="Calendar name" required />
+          <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+            <input type="file" name="ics_file" accept=".ics,text/calendar" style="flex:1;" required />
+            <button type="submit" class="btn primary">Import .ICS</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+          <h3 class="chart-title">Custom Webhook (Shortcuts / Tasker)</h3>
+          <span class="badge ok">HMAC Signed</span>
+        </div>
+        <p class="chart-sub" style="margin-bottom:0.85rem;">Send live events from iOS Shortcuts, Android Tasker, Home Assistant, or scripts.</p>
+        <form method="post" style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create_webhook" />
+          <input type="text" name="webhook_name" value="Personal Webhook" style="flex:1;" required />
+          <button type="submit" class="btn primary">Create Webhook</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-bottom:1.5rem;">
+    <div class="kpi-label" style="margin-bottom:0.65rem;">Recommended Apps to Expand Next</div>
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); margin-bottom:0;">
+      <div class="card"><strong style="font-size:0.9rem;">Spotify</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Listening mood, top artists &amp; late-night tracks</div><span class="badge" style="margin-top:0.65rem;">OAuth Ready</span></div>
+      <div class="card"><strong style="font-size:0.9rem;">Gmail Receipts</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Auto-parse Swiggy, Zomato, Uber &amp; Amazon invoices</div><span class="badge" style="margin-top:0.65rem;">High Impact</span></div>
+      <div class="card"><strong style="font-size:0.9rem;">Apple Health / Fitbit / Strava</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Sleep stages, steps, heart rate &amp; workouts</div><span class="badge" style="margin-top:0.65rem;">Health Data</span></div>
+      <div class="card"><strong style="font-size:0.9rem;">Chrome / Firefox History</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Late-night rabbit holes &amp; time-sink sites</div><span class="badge" style="margin-top:0.65rem;">Export Upload</span></div>
+      <div class="card"><strong style="font-size:0.9rem;">Notion / Obsidian</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Daily journals, tasks &amp; searchable second brain</div><span class="badge" style="margin-top:0.65rem;">Markdown / API</span></div>
+      <div class="card"><strong style="font-size:0.9rem;">Google Maps Timeline</strong><div style="font-size:0.78rem; color:var(--muted); margin-top:0.25rem;">Places visited, commute hours &amp; travel logs</div><span class="badge" style="margin-top:0.65rem;">JSON Export</span></div>
+    </div>
+  </section>
+
+  <details class="card" style="padding:0; overflow:hidden;">
+    <summary style="padding:0.95rem 1.2rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:0.92rem;">
+      <span>Sync &amp; Import History ({{ recent_runs|length }} recent runs)</span>
+      <span style="font-size:0.75rem; color:var(--muted);">Click to expand</span>
+    </summary>
+    <div style="overflow-x:auto; border-top:1px solid var(--border);">
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Status</th>
+            <th class="num">Created</th>
+            <th class="num">Skipped</th>
+            <th class="num">Errors</th>
+            <th>Finished</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for run in recent_runs %}
+            <tr>
+              <td style="font-weight:500;">{{ run.source.name }}</td>
+              <td><span class="badge {{ run.status }}">{{ run.status|upper }}</span></td>
+              <td class="num" style="color:var(--ok);">+{{ run.created_count }}</td>
+              <td class="num" style="color:var(--muted);">{{ run.skipped_count }}</td>
+              <td class="num">{% if run.error_count %}<span style="color:var(--bad);">{{ run.error_count }}</span>{% else %}0{% endif %}</td>
+              <td style="color:var(--muted); white-space:nowrap;">{{ run.finished_at|default:run.created_at|date:"M d, H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--muted);">No syncs logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+{% endblock %}

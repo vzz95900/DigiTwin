@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Timeline Stream — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Timeline Stream</h1>
+      <p class="page-sub">Searchable, unified memory spine across every connected source.</p>
+    </div>
+    <a class="btn" href="{% url 'dashboard:export_events_csv' %}{% if query_string %}?{{ query_string }}{% endif %}">Export CSV</a>
+  </div>
+
+  <form
+    class="card"
+    style="margin-bottom:1rem; display:grid; grid-template-columns: 2fr repeat(4, 1fr); gap:0.65rem; align-items:end;"
+    hx-get="{% url 'dashboard:timeline' %}"
+    hx-target="#events-results"
+    hx-swap="innerHTML"
+    hx-push-url="true"
+    hx-trigger="change, submit, keyup delay:300ms from:#search-q"
+  >
+    <div>
+      <label class="kpi-label" for="search-q" style="display:block; margin-bottom:0.3rem;">Search</label>
+      <input id="search-q" type="search" name="q" value="{{ filters.q }}" placeholder="Swiggy, pgvector, sprint..." style="width:100%;" />
+    </div>
+    <div>
+      <label class="kpi-label" for="filter-type" style="display:block; margin-bottom:0.3rem;">Type</label>
+      <select id="filter-type" name="type" style="width:100%;">
+        <option value="">All types</option>
+        {% for val, label in event_types %}
+          <option value="{{ val }}" {% if filters.type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="kpi-label" for="filter-source" style="display:block; margin-bottom:0.3rem;">Source</label>
+      <select id="filter-source" name="source" style="width:100%;">
+        <option value="">All sources</option>
+        {% for src in sources %}
+          <option value="{{ src.id }}" {% if filters.source == src.id|stringformat:"s" %}selected{% endif %}>{{ src.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="kpi-label" for="filter-tag" style="display:block; margin-bottom:0.3rem;">Tag</label>
+      <select id="filter-tag" name="tag" style="width:100%;">
+        <option value="">All tags</option>
+        {% for tag in tags %}
+          <option value="{{ tag.slug }}" {% if filters.tag == tag.slug %}selected{% endif %}>{{ tag.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn primary" style="flex:1; justify-content:center;">Filter</button>
+      <a href="{% url 'dashboard:timeline' %}" class="btn">Reset</a>
+    </div>
+  </form>
+
+  <div id="events-results">
+    {% include "dashboard/partials/events_table.html" %}
+  </div>
+{% endblock %}

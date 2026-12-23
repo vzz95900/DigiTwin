@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Insights — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Insights &amp; Correlations</h1>
+      <p class="page-sub">Statistically verified patterns computed with SciPy (Pearson r, Welch's t-test, rolling z-scores).</p>
+    </div>
+    <form method="post" action="{% url 'dashboard:insights_recompute' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn primary">Recompute Insights</button>
+    </form>
+  </div>
+
+  {% if heatmap_json %}
+    <section class="card" style="margin-bottom:1.15rem;">
+      <h3 class="chart-title">Cross-Domain Correlation Matrix</h3>
+      <p class="chart-sub">Same-day Pearson r across all DailySnapshot metrics (+1 silver-white, -1 muted rose, 0 charcoal).</p>
+      <div id="chart-corr-heatmap" style="width:100%; min-height:390px;"></div>
+      <script type="application/json" data-twin-chart="chart-corr-heatmap">{{ heatmap_json|safe }}</script>
+    </section>
+  {% endif %}
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+    <div class="pill-group">
+      <a href="{% url 'dashboard:insights' %}?status=active{% if type_filter %}&type={{ type_filter }}{% endif %}" class="pill {% if status_filter == 'active' %}active{% endif %}">Active ({{ counts.active }})</a>
+      <a href="{% url 'dashboard:insights' %}?status=bookmarked{% if type_filter %}&type={{ type_filter }}{% endif %}" class="pill {% if status_filter == 'bookmarked' %}active{% endif %}">Saved ({{ counts.bookmarked }})</a>
+      <a href="{% url 'dashboard:insights' %}?status=dismissed{% if type_filter %}&type={{ type_filter }}{% endif %}" class="pill {% if status_filter == 'dismissed' %}active{% endif %}">Dismissed ({{ counts.dismissed }})</a>
+    </div>
+
+    <div class="pill-group">
+      <a href="{% url 'dashboard:insights' %}?status={{ status_filter }}" class="pill {% if not type_filter %}active{% endif %}">All</a>
+      <a href="{% url 'dashboard:insights' %}?status={{ status_filter }}&type=correlation" class="pill {% if type_filter == 'correlation' %}active{% endif %}">Correlations</a>
+      <a href="{% url 'dashboard:insights' %}?status={{ status_filter }}&type=threshold" class="pill {% if type_filter == 'threshold' %}active{% endif %}">Thresholds</a>
+      <a href="{% url 'dashboard:insights' %}?status={{ status_filter }}&type=anomaly" class="pill {% if type_filter == 'anomaly' %}active{% endif %}">Anomalies</a>
+    </div>
+  </div>
+
+  <section style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:0.9rem;">
+    {% for item in insights %}
+      <article class="card" style="display:flex; flex-direction:column; gap:0.65rem; {% if item.status == 'bookmarked' %}border-color:var(--border-strong);{% endif %}">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+          <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+            <span class="badge tag">{{ item.get_insight_type_display }}</span>
+            <span class="badge {% if item.strength == 'strong' %}ok{% elif item.strength == 'moderate' %}warn{% endif %}">{{ item.strength|upper }}</span>
+            {% if item.lag_days %}<span class="badge">Lag +{{ item.lag_days }}d</span>{% endif %}
+          </div>
+          {% if item.status == 'bookmarked' %}
+            <span class="badge ok">Saved</span>
+          {% endif %}
+        </div>
+
+        <h3 style="margin:0; font-size:1rem; font-weight:600; line-height:1.35;">{{ item.headline }}</h3>
+        <p style="margin:0; font-size:0.83rem; color:var(--muted); line-height:1.5;">{{ item.explanation }}</p>
+
+        <div style="display:flex; flex-wrap:wrap; gap:0.75rem; font-size:0.75rem; color:#c4c4ce; padding-top:0.5rem; border-top:1px solid var(--border); font-variant-numeric:tabular-nums;">
+          {% if item.correlation_r is not None %}<span>r = <strong>{{ item.correlation_r|floatformat:2 }}</strong></span>{% endif %}
+          {% if item.p_value is not None %}<span>p = <strong>{{ item.p_value|floatformat:4 }}</strong></span>{% endif %}
+          {% if item.insight_type == 'threshold' and item.effect_size is not None %}<span>Δ = <strong>{% if item.effect_size > 0 %}+{% endif %}{{ item.effect_size|floatformat:0 }}%</strong></span>{% endif %}
+          {% if item.insight_type == 'anomaly' and item.effect_size is not None %}<span>z = <strong>{% if item.effect_size > 0 %}+{% endif %}{{ item.effect_size|floatformat:1 }}</strong></span>{% endif %}
+          <span>n = <strong>{{ item.sample_size }}</strong></span>
+        </div>
+
+        <div style="display:flex; gap:0.45rem; margin-top:auto; padding-top:0.25rem;">
+          {% if item.status != 'bookmarked' %}
+            <form method="post" action="{% url 'dashboard:insight_update_status' item.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="bookmarked" />
+              <button type="submit" class="btn" style="padding:0.3rem 0.65rem; font-size:0.76rem;">Save</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'dashboard:insight_update_status' item.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="active" />
+              <button type="submit" class="btn" style="padding:0.3rem 0.65rem; font-size:0.76rem;">Unsave</button>
+            </form>
+          {% endif %}
+          {% if item.status != 'dismissed' %}
+            <form method="post" action="{% url 'dashboard:insight_update_status' item.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="dismissed" />
+              <button type="submit" class="btn" style="padding:0.3rem 0.65rem; font-size:0.76rem; color:var(--muted);">Dismiss</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'dashboard:insight_update_status' item.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="active" />
+              <button type="submit" class="btn" style="padding:0.3rem 0.65rem; font-size:0.76rem;">Restore</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <div class="card" style="grid-column:1 / -1; text-align:center; padding:2rem; color:var(--muted);">
+        No insights in this view yet. Click <strong>Recompute Insights</strong> to analyze your DailySnapshots.
+      </div>
+    {% endfor %}
+  </section>
+{% endblock %}

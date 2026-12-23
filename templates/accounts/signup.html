@@ -1,0 +1,43 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Create account — DigiTwin{% endblock %}
+{% block content %}
+  <h1>Create your account</h1>
+  <p class="sub">Verify your email to unlock your private Digital Twin.</p>
+
+  <a href="{% url 'accounts:google_login' %}" class="btn">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#e6e6eb" d="M21.35 11.1h-9.18v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+    </svg>
+    Continue with Google
+  </a>
+
+  <div class="divider">or sign up with email</div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_full_name">Name</label>
+      <input id="id_full_name" type="text" name="full_name" value="{{ form.full_name.value|default:'' }}" placeholder="Vijay" />
+    </div>
+    <div class="field">
+      <label for="id_email">Email address</label>
+      <input id="id_email" type="email" name="email" value="{{ form.email.value|default:'' }}" placeholder="you@example.com" required />
+      {% if form.email.errors %}<ul class="error-list">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="field">
+      <label for="id_password">Password</label>
+      <input id="id_password" type="password" name="password" placeholder="Min. 8 characters" required />
+      {% if form.password.errors %}<ul class="error-list">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="field">
+      <label for="id_password_confirm">Confirm password</label>
+      <input id="id_password_confirm" type="password" name="password_confirm" placeholder="Repeat password" required />
+      {% if form.password_confirm.errors %}<ul class="error-list">{% for e in form.password_confirm.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <button type="submit" class="btn primary">Send verification link</button>
+  </form>
+
+  <div class="foot">
+    Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>
+  </div>
+{% endblock %}

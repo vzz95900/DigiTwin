@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Get Started — DigiTwin{% endblock %}
+{% block content %}
+  <div class="card">
+    <h2 style="margin-top:0;">Welcome to DigiTwin</h2>
+    <p style="color:var(--muted);">No user or life events exist yet. Seed 120 days of correlated demo data:</p>
+    <pre style="background:var(--surface-2); padding:0.9rem; border-radius:10px; border:1px solid var(--border);">python manage.py seed_demo_data --days 120</pre>
+  </div>
+{% endblock %}

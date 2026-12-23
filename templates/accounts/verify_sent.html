@@ -1,0 +1,28 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Verify your email — DigiTwin{% endblock %}
+{% block content %}
+  <h1>Check your inbox</h1>
+  <p class="sub">
+    We sent a 24-hour verification link to <strong>{{ email }}</strong>.
+    Open the link to activate your DigiTwin account and sign in.
+  </p>
+
+  {% if dev_verify_url %}
+    <div class="alert info">
+      <strong>Local dev mode (console email):</strong> No SMTP server is configured yet, so click below to simulate opening the email link:
+      <div style="margin-top:0.65rem;">
+        <a href="{{ dev_verify_url }}" class="btn primary">Verify Email Now</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{% url 'accounts:resend_verification' %}">
+    {% csrf_token %}
+    <input type="hidden" name="email" value="{{ email }}" />
+    <button type="submit" class="btn">Resend verification email</button>
+  </form>
+
+  <div class="foot">
+    <a href="{% url 'accounts:login' %}">Back to sign in</a>
+  </div>
+{% endblock %}

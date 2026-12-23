@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Ask My Twin — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Ask My Twin</h1>
+      <p class="page-sub">Hybrid semantic search + cited RAG over your LifeEvents, DailySnapshots, and Insights.</p>
+    </div>
+    <span class="badge">Engine: {{ llm_provider|default:"none" }} (+ local grounded fallback)</span>
+  </div>
+
+  <section class="card" style="margin-bottom:1.15rem;">
+    <form method="post" style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+      {% csrf_token %}
+      <input
+        type="text"
+        name="question"
+        value="{{ question }}"
+        placeholder="Ask anything about your spending, sleep, meetings, or coding..."
+        style="flex:1; min-width:260px; padding:0.7rem 0.9rem; font-size:0.95rem;"
+        required
+      />
+      <button type="submit" class="btn primary" style="padding:0.7rem 1.25rem;">Ask Twin</button>
+    </form>
+
+    <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-top:0.85rem;">
+      {% for prompt in suggested %}
+        <a href="{% url 'dashboard:memory' %}?q={{ prompt|urlencode }}" class="badge tag" style="padding:0.28rem 0.65rem;">
+          {{ prompt }}
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if result %}
+    <section class="callout" style="display:block; margin-bottom:1.15rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+        <span class="callout-tag">Grounded Answer</span>
+        <span class="badge ok">{{ result.provider }}</span>
+      </div>
+      <div style="font-size:0.95rem; line-height:1.65; white-space:pre-line; color:var(--text);">{{ result.answer }}</div>
+
+      {% if result.matched_insights %}
+        <div style="margin-top:0.95rem; padding-top:0.75rem; border-top:1px solid var(--border); display:flex; flex-wrap:wrap; gap:0.4rem;">
+          <span style="font-size:0.74rem; color:var(--muted); margin-right:0.35rem; align-self:center;">Matched Insights:</span>
+          {% for ins in result.matched_insights %}
+            <a href="{% url 'dashboard:insights' %}" class="badge">{{ ins.headline }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card" style="padding:0; overflow:hidden; margin-bottom:1.25rem;">
+      <div style="padding:0.9rem 1.2rem; border-bottom:1px solid var(--border);">
+        <h3 class="chart-title">Cited Memory Sources ({{ result.retrieved|length }})</h3>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Event</th>
+              <th class="num">Vector</th>
+              <th class="num">Keyword</th>
+              <th class="num">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in result.retrieved %}
+              <tr>
+                <td style="white-space:nowrap; color:var(--muted);">{{ r.event.local_date|date:"M d, Y" }}</td>
+                <td><span class="badge">{{ r.event.get_event_type_display }}</span></td>
+                <td>
+                  <a href="{% url 'dashboard:event_detail' r.event.id %}" style="font-weight:600; color:var(--text);">{{ r.event.title }}</a>
+                  {% if r.event.summary %}
+                    <div style="font-size:0.77rem; color:var(--muted);">{{ r.event.summary|truncatechars:85 }}</div>
+                  {% endif %}
+                </td>
+                <td class="num" style="color:var(--muted);">{{ r.vector_score|floatformat:2 }}</td>
+                <td class="num" style="color:var(--muted);">{{ r.keyword_score|floatformat:2 }}</td>
+                <td class="num"><span class="badge ok">{{ r.score|floatformat:2 }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--muted);">No matching events found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h3 class="chart-title" style="margin-bottom:0.75rem;">Recent Questions</h3>
+    <div style="display:grid; gap:0.55rem;">
+      {% for item in recent_queries %}
+        <a href="{% url 'dashboard:memory' %}?q={{ item.question|urlencode }}" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; padding:0.65rem 0.85rem; background:var(--surface-2); border:1px solid var(--border); border-radius:9px;">
+          <span style="font-size:0.87rem;">{{ item.question }}</span>
+          <span style="font-size:0.74rem; color:var(--muted); white-space:nowrap;">{{ item.provider_used }} · {{ item.created_at|timesince }} ago</span>
+        </a>
+      {% empty %}
+        <p style="margin:0; font-size:0.85rem; color:var(--muted);">Your questions will appear here for quick replay.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

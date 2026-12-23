@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; Privacy — DigiTwin{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Settings &amp; Privacy</h1>
+      <p class="page-sub">Control your profile preferences, portable data exports, source wipes, and account lifecycle.</p>
+    </div>
+    <a href="{% url 'dashboard:export_all_data' %}" class="btn primary">Export All Data (JSON)</a>
+  </div>
+
+  <section class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:1.15rem;">
+    <div class="card">
+      <div class="kpi-label">Life Events</div>
+      <div class="kpi-val">{{ event_count }}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Daily Snapshots</div>
+      <div class="kpi-val">{{ snapshot_count }}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Insights</div>
+      <div class="kpi-val">{{ insight_count }}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Connected Sources</div>
+      <div class="kpi-val">{{ sources|length }}</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:1.15rem;">
+    <h3 class="chart-title" style="margin-bottom:0.85rem;">Profile Preferences</h3>
+    <form method="post" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem; align-items:end;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_profile" />
+      <div>
+        <label class="kpi-label" style="display:block; margin-bottom:0.3rem;">Display Name</label>
+        <input type="text" name="first_name" value="{{ owner.first_name }}" placeholder="Your name" style="width:100%;" />
+      </div>
+      <div>
+        <label class="kpi-label" style="display:block; margin-bottom:0.3rem;">Timezone</label>
+        <select name="timezone" style="width:100%;">
+          {% for tz in timezones %}
+            <option value="{{ tz }}" {% if owner.timezone == tz %}selected{% endif %}>{{ tz }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="kpi-label" style="display:block; margin-bottom:0.3rem;">Default Report Tone</label>
+        <select name="preferred_report_tone" style="width:100%;">
+          <option value="roast" {% if owner.preferred_report_tone == "roast" %}selected{% endif %}>Roast Mode</option>
+          <option value="briefing" {% if owner.preferred_report_tone == "briefing" %}selected{% endif %}>Briefing (Coach)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn primary" style="justify-content:center;">Save Preferences</button>
+    </form>
+  </section>
+
+  <section class="card" style="padding:0; overflow:hidden; margin-bottom:1.15rem;">
+    <div style="padding:0.95rem 1.2rem; border-bottom:1px solid var(--border);">
+      <h3 class="chart-title">Manage &amp; Wipe Data Sources</h3>
+      <p class="chart-sub" style="margin:0.15rem 0 0;">Wiping a source permanently removes its events and rebuilds affected daily snapshots.</p>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Type</th>
+            <th class="num">Events</th>
+            <th class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for src in sources %}
+            <tr>
+              <td style="font-weight:500;">{{ src.name }}</td>
+              <td style="color:var(--muted);">{{ src.get_connector_type_display }}</td>
+              <td class="num">{{ src.event_count }}</td>
+              <td class="num">
+                <form method="post" style="margin:0;" onsubmit="return confirm('Delete all events from {{ src.name }}?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="wipe_source" />
+                  <input type="hidden" name="source_id" value="{{ src.id }}" />
+                  <button type="submit" class="btn" style="padding:0.25rem 0.65rem; font-size:0.75rem; color:var(--bad);">Wipe Source</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--muted);">No data sources to manage yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" style="border-color:rgba(224,154,154,0.35);">
+    <h3 class="chart-title" style="color:var(--bad); margin-bottom:0.25rem;">Danger Zone — Delete Account</h3>
+    <p class="chart-sub" style="margin-bottom:0.85rem;">
+      Permanently removes your profile, sources, life events, insights, reports, and automation rules. Type <code>DELETE</code> to confirm.
+    </p>
+    <form method="post" style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete_account" />
+      <input type="text" name="confirm_delete" placeholder="Type DELETE" style="max-width:220px;" required />
+      <button type="submit" class="btn" style="border-color:rgba(224,154,154,0.5); color:var(--bad);">Delete Account Forever</button>
+    </form>
+  </section>
+{% endblock %}
