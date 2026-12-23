@@ -119,3 +119,17 @@ class AccountsAuthFlowTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(resp.status_code, 401)
+
+    def test_session_persists_for_at_least_30_days(self):
+        user = User.objects.create_user(
+            username="longsession",
+            email="long@example.com",
+            password="StrongPassword!99",
+            email_verified=True,
+        )
+        resp = self.client.post(
+            reverse("accounts:login"),
+            {"identifier": "long@example.com", "password": "StrongPassword!99"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertGreaterEqual(self.client.session.get_expiry_age(), 60 * 60 * 24 * 30 - 60)
