@@ -1,0 +1,25 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Privacy Policy — DigiTwin{% endblock %}
+{% block content %}
+  <h1>Privacy Policy</h1>
+  <p class="sub">Last updated: December 2026 · <strong>DigiTwin</strong></p>
+
+  <div style="font-size:0.84rem; color:#d2d2db; line-height:1.65; display:grid; gap:0.85rem;">
+    <p style="margin:0;">
+      <strong>1. Data We Access:</strong> Only the data you explicitly connect or upload (Google basic profile for sign-in, optional read-only Google Calendar &amp; Gmail receipt metadata, GitHub public events, Spotify recently played tracks, or files you choose to upload).
+    </p>
+    <p style="margin:0;">
+      <strong>2. How Data Is Used:</strong> Strictly to display your personal timeline, statistical insights, weekly reports, and AI answers inside your private DigiTwin workspace. DigiTwin never sells, shares, or uses your data for advertising.
+    </p>
+    <p style="margin:0;">
+      <strong>3. Security:</strong> OAuth tokens, API keys, and webhook secrets are encrypted at rest using Fernet symmetric encryption. Connections use HTTPS.
+    </p>
+    <p style="margin:0;">
+      <strong>4. Your Control:</strong> You can export all your data as JSON, wipe any individual connected source, or permanently delete your account at any time from <strong>Settings &amp; Privacy</strong> inside the app.
+    </p>
+  </div>
+
+  <div style="margin-top:1.25rem;">
+    <a href="{% url 'accounts:login' %}" class="btn primary">Back to DigiTwin</a>
+  </div>
+{% endblock %}

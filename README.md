@@ -1,5 +1,10 @@
 # DigiTwin — Self-Hosted Digital Twin Personal OS
 
+[![DigiTwin CI](https://github.com/vzz95900/DigiTwin/actions/workflows/ci.yml/badge.svg)](https://github.com/vzz95900/DigiTwin/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-111114?style=flat&logo=render)](https://digitwin-ireo.onrender.com)
+
+> **Live App:** https://digitwin-ireo.onrender.com *(Click **Explore Live Demo** for instant 120-day sandbox access — no signup required!)*
+
 **DigiTwin** is a privacy-first, self-hosted **Django 5.2** platform with a minimalist graphite command center that connects your everyday apps—email receipts, calendars, coding activity, music, browsing, maps, and bank statements—into one searchable timeline, uncovers **statistically verified behavioral correlations**, answers questions via **hybrid RAG (Gemini 2.5 Flash / Ollama / offline grounded)**, generates **Weekly Briefing & Roast Reports**, and executes **safe declarative automation rules**.
 
 > **Stack:** Python 3.12 · Django 5.2 · PostgreSQL / `pgvector` (SQLite in local dev) · Pandas · SciPy · scikit-learn · HTMX · Plotly · Celery + Beat · Gunicorn + WhiteNoise · Docker · Render Blueprint · GitHub Actions CI

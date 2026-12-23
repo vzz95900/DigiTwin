@@ -49,6 +49,11 @@ def health_check(request: HttpRequest) -> JsonResponse:
     return JsonResponse(payload, status=status_code)
 
 
+def privacy(request: HttpRequest) -> HttpResponse:
+    """Public privacy policy page (also used for Google OAuth consent screen)."""
+    return render(request, "core/privacy.html")
+
+
 def home(request: HttpRequest) -> HttpResponse:
     """Command Center landing page."""
     roadmap = [

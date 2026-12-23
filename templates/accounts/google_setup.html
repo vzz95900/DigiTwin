@@ -8,7 +8,7 @@
     1. Open <strong>Google Cloud Console → Credentials</strong> and create an <strong>OAuth 2.0 Client ID</strong> (Web application).<br />
     2. Add this authorized redirect URI:<br />
     <code style="word-break:break-all; display:block; margin:0.4rem 0;">{{ redirect_uri }}</code>
-    3. Put these lines in <code>D:\Pjts\DigitalTwin\.env</code> and restart the server:
+    3. Add these environment variables in your <code>.env</code> file (local) or hosting <strong>Environment</strong> settings and restart:
     <pre style="margin:0.5rem 0 0; font-size:0.75rem; overflow:auto;">GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your-client-secret</pre>
   </div>
